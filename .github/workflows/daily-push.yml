@@ -1,0 +1,32 @@
+name: Daily push
+
+on:
+  schedule:
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Make 3 commits
+        run: |
+          day=$(ls -d queue/*/ 2>/dev/null | sort | head -n 1)
+          if [ -z "$day" ]; then echo "Queue empty"; exit 0; fi
+
+          git config user.name "SujoyJitu"
+          git config user.email "sujoyjitu1@gmail.com"
+
+          for step in "$day"*/; do
+            file=$(cd "$step" && find . -type f | head -n 1)
+            cp -a "$step." .
+            rm -rf "$step"
+            git add -A
+            git commit -m "Add ${file#./}"
+          done
+          rm -rf "$day"
+          git push
